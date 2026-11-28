@@ -415,6 +415,14 @@ export const CONFIG = {
   yandex: {
     leaderboardName: "bestM",
   },
+  logging: {
+    enabled: true,
+    storageKey: "rope-rush-logs-v1",
+    fileName: "application.log",
+    maxEntries: 300,
+    console: true,
+    minLevel: "DEBUG",
+  },
   debug: {
     visibleByDefault: false,
     toggleKey: "F3",

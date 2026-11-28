@@ -20,6 +20,7 @@ import { HatManager } from "../hats/HatManager";
 import { CaseOpener } from "../cases/CaseOpener";
 import { SoundManager } from "./Sound";
 import { YandexSDK } from "./Yandex";
+import { Logger } from "./Logger";
 
 type RunState = "menu" | "run" | "dead";
 type Cause = "fall" | "fire" | "spike" | "ground" | "restart";
@@ -552,6 +553,7 @@ export class Game {
   private startRun(): void {
     this.mainMenu.hide();
     this.sound.startGameMusic();
+    Logger.info("Run started");
     this.resetRun();
   }
 
@@ -940,6 +942,7 @@ export class Game {
 
   private doRevive(): void {
     this.canRevive = false;
+    Logger.info("Revive used (rewarded ad)");
     this.reviveGrace = (CONFIG as any).revive?.invulnSec ?? 1.0;
     this.deathScreen.hide();
     // must reset renderer death fx — otherwise cube stays invisible (hidePlayer)
@@ -1003,6 +1006,7 @@ export class Game {
     this.hud.setMagnetActive(false);
     if (this.debugVisible) this.debug.setVisible(false);
     const dist = this.metersAt(this.maxX);
+    Logger.info(`Run finished: cause=${cause}, distance=${dist}m`);
     const bestRef = this.save.data;
     const isNewBest = dist > bestRef.bestM;
     let nearMiss: number | null = null;

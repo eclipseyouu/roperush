@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import { Logger } from "./Logger";
 
 export interface SaveData {
   v: 1;
@@ -107,6 +108,11 @@ export class Save {
         magnetPending?: boolean;
       };
       const data = { ...cloneDefaults(), ...parsed };
+      // Валидация числовых полей: повреждённое/подменённое сохранение не должно давать NaN
+      if (!Number.isFinite(data.bestM) || data.bestM < 0) data.bestM = 0;
+      if (!Number.isFinite(data.coins) || data.coins < 0) data.coins = 0;
+      data.bestM = Math.floor(data.bestM);
+      data.coins = Math.floor(data.coins);
       if (!Number.isFinite(data.magnetCharges)) {
         data.magnetCharges = parsed.magnetPending
           ? CONFIG.upgrades.magnetMaxCharges
@@ -172,6 +178,7 @@ export class Save {
       }
       return data;
     } catch {
+      Logger.warning("Save: повреждённые данные в localStorage — используются значения по умолчанию");
       return cloneDefaults();
     }
   }
@@ -192,6 +199,23 @@ export class Save {
     try {
       localStorage.setItem(CONFIG.daily.saveKey, JSON.stringify(this.data));
     } catch {
+      // Переполнение квоты или приватный режим: не теряем молча — пишем предупреждение
+      Logger.warning("Save: не удалось сохранить прогресс (quota/private mode)");
+      try {
+        // Фолбэк: сохраняем критичный прогресс, убирая тяжёлые массивы заданий
+        const trimmed = {
+          ...this.data,
+          taskIds: [],
+          taskProg: [],
+          taskClaimed: [],
+          weeklyProg: [],
+          weeklyClaimed: [],
+        };
+        localStorage.setItem(CONFIG.daily.saveKey, JSON.stringify(trimmed));
+        Logger.info("Save: прогресс сохранён в урезанном виде (без массивов заданий)");
+      } catch {
+        Logger.error("Save: резервное сохранение также не удалось");
+      }
       return;
     }
   }
