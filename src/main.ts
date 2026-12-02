@@ -19,13 +19,13 @@ function fatal(label: string, e: unknown): void {
 window.addEventListener("error", (e) => fatal("window.error", e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => fatal("promise", e.reason));
 
-// Проверка входных данных: обязательные DOM-элементы должны существовать,
-// иначе бросаем понятную ошибку вместо неясного падения на null.
+// Логгер инициализируется до проверки DOM, чтобы стартовые события и ошибки
+// попадали в журнал даже при отсутствии обязательных элементов.
+Logger.init();
 if (!canvas) {
   fatal("init", new Error("Не найден элемент <canvas id=\"game\">"));
 } else {
   try {
-    Logger.init();
     const game = new Game(canvas, debugEl ?? document.createElement("div"), document.body, document.body);
     game.start();
   } catch (e) {

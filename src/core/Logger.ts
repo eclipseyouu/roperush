@@ -43,12 +43,8 @@ class LoggerImpl {
     this.started = true;
     this.loadPersisted();
     this.info("Application started");
-    window.addEventListener("error", (e) => {
-      this.error(`window.error: ${e.message ?? String(e.error)}`);
-    });
-    window.addEventListener("unhandledrejection", (e) => {
-      this.error(`unhandledrejection: ${this.safeString(e.reason)}`);
-    });
+    // Глобальные обработчики error/unhandledrejection намеренно не дублируются здесь:
+    // они уже установлены в main.ts, иначе каждое исключение попадало бы в журнал дважды.
     window.addEventListener("beforeunload", () => {
       this.info("Application closed");
       this.flush();
@@ -57,28 +53,26 @@ class LoggerImpl {
     (window as any).__ROPE_LOGS__ = () => this.export();
   }
 
-  private safeString(v: unknown): string {
-    if (v instanceof Error) return `${v.name}: ${v.message}`;
-    if (typeof v === "object" && v !== null) {
-      try {
-        return JSON.stringify(v, (k, val) => (SENSITIVE_KEY.test(k) ? "[REDACTED]" : val));
-      } catch {
-        return "[object]";
-      }
-    }
-    return String(v);
+  // Маскировка конфиденциальных значений в тексте сообщения (token=..., password: ...)
+  private redact(message: string): string {
+    if (!SENSITIVE_KEY.test(message)) return message;
+    return message.replace(
+      /(token|password|passwd|secret|auth|bearer|cookie|session)\s*[:=]\s*\S+/gi,
+      "$1=[REDACTED]"
+    );
   }
 
   private log(level: LogLevel, message: string): void {
     if (!CONFIG.logging.enabled) return;
     if (LEVEL_ORDER[level] < LEVEL_ORDER[this.minLevel]) return;
-    const entry: LogEntry = { t: timestamp(), level, msg: message };
+    const safeMessage = this.redact(message);
+    const entry: LogEntry = { t: timestamp(), level, msg: safeMessage };
     this.entries.push(entry);
     if (this.entries.length > CONFIG.logging.maxEntries) {
       this.entries.splice(0, this.entries.length - CONFIG.logging.maxEntries);
     }
     if (CONFIG.logging.console) {
-      const line = `${entry.t} ${level} ${message}`;
+      const line = `${entry.t} ${level} ${safeMessage}`;
       if (level === "ERROR" || level === "CRITICAL") console.error(line);
       else if (level === "WARNING") console.warn(line);
       else console.log(line);
