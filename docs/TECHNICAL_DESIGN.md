@@ -92,3 +92,11 @@ REASON: все потребители (`HookSystem`, `Collision`, `Renderer` (+t
 - Реклама — `Yandex SDK` (`Yandex.ts` `YaGames.init`/`LoadingAPI.ready`/`i18n.lang`/`GameplayAPI`/`adv` `suspend`/`_paused` + фолбэк мок `1.6с/1.8с` `runCount%5`, чекер `0 FAIL`).
 - Звук — `SoundManager` `sfx 0.14/music 0.16` без эмбиента (убран 0.26.0) + `heartbeat 58/72` + `SFX hook/release/coin/ring/ramp/cracked/death/rouletteTick`, `AudioContext` `_roperushAudioCtx` `suspend/resume` в `visibilitychange` и рекламе.
 - Пещера: `cave 0.92/78` + `darkZone 0.94/62` `outerR 1.85` `worldStep 36` + `zoom 1.65`; `web off`; `overscroll:none` + `orientationchange/fullscreenchange` п.1.10.2/1.6.1.3; debug скрыт (`visibleByDefault false`, `F3/F9/F6-8` удалены).
+
+
+## Обработка исключений и валидация (0.28.0)
+
+DECISION: единая иерархия GameError (ValidationError / DataError / StorageError / NotFoundError) + модуль ассертов Validation.
+REASON: разные категории проблем требуют разной реакции (валидация — отказ, хранилище — фолбэк, отсутствие объекта — сообщение), но пользователю нельзя показывать стек.
+Модули: core/Errors.ts (GameError, 	oUserMessage, guard try/catch/finally), core/Validation.ts (alidateSaveData, ассерты длины/диапазона/типа/уникальности).
+Интеграция: main.ts (DOM-guard + безопасное сообщение), Save.ts (validateSaveData + StorageError), Game.ts (guard вокруг hatEquip/claimQuest).

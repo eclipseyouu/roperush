@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.28.0] - Обработка исключений и валидация данных (2026-11-30)
+
+### Added
+- `src/core/Errors.ts` — иерархия `GameError` (`ValidationError`, `DataError`, `StorageError`, `NotFoundError`), `toUserMessage()` (безопасный текст) и `guard()` (`try/catch/finally` + логирование).
+- `src/core/Validation.ts` — ассерты `assertNonEmptyString`, `assertStringLength`, `assertFiniteNumber`, `assertInteger`, `assertBoolean`, `assertArray`, `assertEnum`, `assertUnique` и бизнес-валидация `validateSaveData`.
+- `docs/EXCEPTIONS.md` — описание системы исключений и валидации.
+
+### Changed
+- `src/main.ts` — проверка DOM, `try/catch/finally`, пользователю показывается безопасное сообщение, технические детали — в журнал.
+- `src/core/Save.ts` — `validateSaveData` при загрузке, `StorageError` при ошибке записи.
+- `src/core/Game.ts` — `guard` вокруг `hatEquip` (NotFound/Validation) и `claimQuest` (NotFound).
+- `docs/TECHNICAL_DESIGN.md` — раздел «Обработка исключений и валидация».
+
 ## [0.27.0] - Атмосфера: частицы пара, многослойный фон, туман у земли (2026-11-25)
 
 ### Added

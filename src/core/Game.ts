@@ -21,6 +21,7 @@ import { CaseOpener } from "../cases/CaseOpener";
 import { SoundManager } from "./Sound";
 import { YandexSDK } from "./Yandex";
 import { Logger } from "./Logger";
+import { guard, NotFoundError, ValidationError } from "./Errors";
 
 type RunState = "menu" | "run" | "dead";
 type Cause = "fall" | "fire" | "spike" | "ground" | "restart";
@@ -348,11 +349,20 @@ export class Game {
   }
 
   private hatEquip(id: string | null): void {
-    if (id !== null && !this.hatManager.isOwned(id)) return;
-    this.hatManager.equip(id);
-    this.renderer.setHat(this.save.data.hat);
-    this.hud.showNotice(id ? `ШЛЯПА: ${this.hatManager.getHat(id)?.title ?? id}` : "ШЛЯПА СНЯТА");
-    this.refreshMenu();
+    guard("hatEquip", () => {
+      if (id !== null) {
+        if (!this.hatManager.getHat(id)) {
+          throw new NotFoundError(`hatEquip: шляпа ${id} не найдена`, "Шляпа не найдена");
+        }
+        if (!this.hatManager.isOwned(id)) {
+          throw new ValidationError(`hatEquip: шляпа ${id} не разблокирована`, "Шляпа не разблокирована");
+        }
+      }
+      this.hatManager.equip(id);
+      this.renderer.setHat(this.save.data.hat);
+      this.hud.showNotice(id ? `ШЛЯПА: ${this.hatManager.getHat(id)?.title ?? id}` : "ШЛЯПА СНЯТА");
+      this.refreshMenu();
+    });
   }
 
   private hatRemove(): void {
@@ -558,17 +568,23 @@ export class Game {
   }
 
   private claimQuest(kind: "daily" | "weekly", i: number): void {
-    const def = this.quests.claim(kind, i);
-    if (!def) return;
-    this.save.data.coins += def.reward;
-    if (kind === "daily") {
-      const list = this.quests.list().daily;
-      if (list.every((q) => q.claimed)) this.quests.noteAllDailyClaimed();
-    }
-    this.save.persist();
-    this.hud.showNotice(`+${def.reward}◉ ЗА ЗАДАНИЕ`);
-    this.checkWeeklyExclusiveReward();
-    this.refreshMenu();
+    guard("claimQuest", () => {
+      const list = this.quests.list()[kind];
+      if (!Number.isInteger(i) || i < 0 || i >= list.length) {
+        throw new NotFoundError(`claimQuest: ${kind}[${i}] отсутствует`, "Задание не найдено");
+      }
+      const def = this.quests.claim(kind, i);
+      if (!def) return;
+      this.save.data.coins += def.reward;
+      if (kind === "daily") {
+        const daily = this.quests.list().daily;
+        if (daily.every((q) => q.claimed)) this.quests.noteAllDailyClaimed();
+      }
+      this.save.persist();
+      this.hud.showNotice(`+${def.reward}◉ ЗА ЗАДАНИЕ`);
+      this.checkWeeklyExclusiveReward();
+      this.refreshMenu();
+    });
   }
 
   private notifyTaskCompletions(completions: TaskDef[]): void {

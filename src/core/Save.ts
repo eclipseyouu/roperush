@@ -1,5 +1,7 @@
 import { CONFIG } from "../config";
 import { Logger } from "./Logger";
+import { GameError, StorageError } from "./Errors";
+import { validateSaveData } from "./Validation";
 
 export interface SaveData {
   v: 1;
@@ -108,6 +110,12 @@ export class Save {
         magnetPending?: boolean;
       };
       const data = { ...cloneDefaults(), ...parsed };
+      // Перенос устаревшего флага магнита до валидации
+      if ((parsed as any).magnetPending && !Number.isFinite((parsed as any).magnetCharges)) {
+        data.magnetCharges = CONFIG.upgrades.magnetMaxCharges;
+      }
+      // Бизнес-валидация структуры и диапазонов (бросает ValidationError)
+      validateSaveData(data as any);
       // Валидация числовых полей: повреждённое/подменённое сохранение не должно давать NaN
       if (!Number.isFinite(data.bestM) || data.bestM < 0) data.bestM = 0;
       if (!Number.isFinite(data.coins) || data.coins < 0) data.coins = 0;
@@ -177,8 +185,12 @@ export class Save {
         (data as any).hatsOwned = [...new Set((data as any).hatsOwned as string[])];
       }
       return data;
-    } catch {
-      Logger.warning("Save: повреждённые данные в localStorage — используются значения по умолчанию");
+    } catch (e) {
+      if (e instanceof GameError) {
+        Logger.warning(`Save: ${e.code} — ${e.message}; используются значения по умолчанию`);
+      } else {
+        Logger.warning("Save: повреждённый JSON в localStorage — используются значения по умолчанию");
+      }
       return cloneDefaults();
     }
   }
@@ -198,9 +210,13 @@ export class Save {
   persist(): void {
     try {
       localStorage.setItem(CONFIG.daily.saveKey, JSON.stringify(this.data));
-    } catch {
+    } catch (cause) {
       // Переполнение квоты или приватный режим: не теряем молча — пишем предупреждение
-      Logger.warning("Save: не удалось сохранить прогресс (quota/private mode)");
+      const err = new StorageError(
+        `persist failed: ${cause instanceof Error ? cause.name : "unknown"}`,
+        "Не удалось сохранить прогресс"
+      );
+      Logger.warning(`${err.code} — ${err.message}`);
       try {
         // Фолбэк: сохраняем критичный прогресс, убирая тяжёлые массивы заданий
         const trimmed = {
