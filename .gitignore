@@ -3,4 +3,5 @@ dist/
 smoke_tmp/
 dev.log
 *.zip
+coverage/
 .DS_Store
