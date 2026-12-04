@@ -22,6 +22,15 @@ const PRUNE_MARGIN = CONFIG.endless.pruneMargin;
 const PLATFORM_EDGE_MARGIN = 90;
 const ANCHOR_MIN_HEIGHT_ABOVE_PLATFORM = 120;
 
+// Удаляет из массива все элементы, входящие в items (по ссылке), сохраняя порядок остальных.
+function removeAll<T>(arr: T[], items: readonly T[]): void {
+  if (items.length === 0) return;
+  const set = new Set(items);
+  for (let i = arr.length - 1; i >= 0; i--) {
+    if (set.has(arr[i])) arr.splice(i, 1);
+  }
+}
+
 function dedupeAnchors(anchors: Anchor[], minDist = 40): void {
   anchors.sort((a, b) => a.x - b.x);
   for (let i = 1; i < anchors.length; ) {
@@ -428,8 +437,6 @@ export class EndlessLevel {
       // Re-evaluate if still within 50, if not, allow violation up to 50+ clamp? Keep as is.
     }
 
-    console.log("[Endless] Spawned chunk index:", template.id, "at X:", offsetX);
-
     // Build world copies
     const worldAnchors: Anchor[] = template.anchors.map((a) => ({
       x: a.x + offsetX,
@@ -489,7 +496,7 @@ export class EndlessLevel {
     }
 
     let worldWebs: WebZone[] = [];
-    let worldTunnels: Tunnel[] = [];
+    const worldTunnels: Tunnel[] = [];
     let wallSpawned = false;
 
     // Стены: после 30м, каждые 1-2 чанка, пол-экрана сверху или снизу, breather — без стен
@@ -738,38 +745,14 @@ export class EndlessLevel {
       const first = this.active[0];
       if (first.endX < playerX - PRUNE_MARGIN) {
         // Remove its elements from level arrays
-        for (const a of first.anchors) {
-          const idx = this.level.anchors.indexOf(a);
-          if (idx !== -1) this.level.anchors.splice(idx, 1);
-        }
-        for (const s of first.solids) {
-          const idx = this.level.solids.indexOf(s);
-          if (idx !== -1) this.level.solids.splice(idx, 1);
-        }
-        for (const c of first.coins) {
-          const idx = this.level.coins.indexOf(c);
-          if (idx !== -1) this.level.coins.splice(idx, 1);
-        }
-        for (const h of first.hazards) {
-          const idx = this.level.hazards.indexOf(h);
-          if (idx !== -1) this.level.hazards.splice(idx, 1);
-        }
-        for (const r of first.rings) {
-          const idx = this.level.rings.indexOf(r);
-          if (idx !== -1) this.level.rings.splice(idx, 1);
-        }
-        for (const rp of first.ramps) {
-          const idx = this.level.ramps.indexOf(rp);
-          if (idx !== -1) this.level.ramps.splice(idx, 1);
-        }
-        for (const w of first.webs) {
-          const idx = this.level.webs.indexOf(w);
-          if (idx !== -1) this.level.webs.splice(idx, 1);
-        }
-        for (const t of (first as any).tunnels as Tunnel[]) {
-          const idx = (this.level.tunnels as Tunnel[]).indexOf(t);
-          if (idx !== -1) (this.level.tunnels as Tunnel[]).splice(idx, 1);
-        }
+        removeAll(this.level.anchors, first.anchors);
+        removeAll(this.level.solids, first.solids);
+        removeAll(this.level.coins, first.coins);
+        removeAll(this.level.hazards, first.hazards);
+        removeAll(this.level.rings, first.rings);
+        removeAll(this.level.ramps, first.ramps);
+        removeAll(this.level.webs, first.webs);
+        removeAll(this.level.tunnels as Tunnel[], first.tunnels);
         this.active.shift();
       } else break;
     }

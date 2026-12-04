@@ -54,7 +54,7 @@ export class VisualRope {
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const inv = 1 - t;
-      let x = inv * inv * anchor.x + 2 * inv * t * cpx + t * t * playerPos.x;
+      const x = inv * inv * anchor.x + 2 * inv * t * cpx + t * t * playerPos.x;
       let y = inv * inv * anchor.y + 2 * inv * t * cpy + t * t * playerPos.y;
       if (this.waveAmplitude > 0.3) {
         y += Math.sin(this.wavePhase + t * 9) * this.waveAmplitude * t * (1 - t) * 4;

@@ -671,7 +671,7 @@ export class Game {
     // if previous run died revivable with magnet but player pressed retry without revive, consume now
     if (this.state === "dead" && this.runMagnet && this.canRevive) {
       const distPrev = this.metersAt(this.maxX);
-      const minPrev = (CONFIG as any).revive?.minMeters ?? 10;
+      const minPrev = CONFIG.revive.minMeters;
       if (distPrev >= minPrev) {
         this.save.data.magnetCharges = Math.max(0, this.save.data.magnetCharges - 1);
         this.save.persist();
@@ -959,7 +959,7 @@ export class Game {
   private doRevive(): void {
     this.canRevive = false;
     Logger.info("Revive used (rewarded ad)");
-    this.reviveGrace = (CONFIG as any).revive?.invulnSec ?? 1.0;
+    this.reviveGrace = CONFIG.revive.invulnSec;
     this.deathScreen.hide();
     // must reset renderer death fx — otherwise cube stays invisible (hidePlayer)
     this.renderer.resetFxState();
@@ -983,7 +983,7 @@ export class Game {
       reviveX = this.deathX - 64;
       reviveY = this.deathY - 18;
     }
-    const push = (CONFIG as any).revive?.pushBack ?? 520;
+    const push = CONFIG.revive.pushBack;
     const minFx = this.level.spawn.x - 120;
     this.firewall.x = Math.min(this.firewall.x, Math.max(minFx, reviveX - push));
     this.restoreAnchorsAround(reviveX);
@@ -1036,7 +1036,7 @@ export class Game {
     }
 
     bestRef.coins += this.coins;
-    const minM = (CONFIG as any).revive?.minMeters ?? 10;
+    const minM = CONFIG.revive.minMeters;
     const canReviveNow = this.canRevive && dist >= minM;
     if (this.runMagnet && !canReviveNow) {
       bestRef.magnetCharges = Math.max(0, bestRef.magnetCharges - 1);
@@ -1450,7 +1450,7 @@ export class Game {
       const yOff = this.player.grounded ? 18 : 0;
       const entry = { x: this.player.pos.x, y: this.player.pos.y - yOff, t: now, attached: !!this.player.attached, anchor: this.player.anchor ? { x: this.player.anchor.x, y: this.player.anchor.y } : null, groundKind: (this.player as any).groundKind ?? null };
       this.checkpointHistory.push(entry as any);
-      const delay = (CONFIG as any).revive?.checkpointDelay ?? 1.0;
+      const delay = CONFIG.revive.checkpointDelay;
       while (this.checkpointHistory.length > 0 && now - this.checkpointHistory[0].t > delay + 0.25) {
         this.checkpointHistory.shift();
       }

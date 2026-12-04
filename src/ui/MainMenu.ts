@@ -1057,16 +1057,6 @@ export class MainMenu {
 
   // legacy skins modal keep for compatibility — still reachable via internal call
 
-  // @ts-ignore: kept for legacy, may be unused
-
-  private openSkins(): void {
-
-    this.renderSkins();
-
-    this.skinsModal.style.display = "flex";
-
-  }
-
 
 
   private openLocker(): void {

@@ -130,26 +130,7 @@ export class Save {
       if (!("hat" in data) || (data as any).hat === undefined) (data as any).hat = null;
       if (typeof (data as any).hatRandomEnabled !== "boolean") (data as any).hatRandomEnabled = false;
       if (!Number.isFinite((data as any).eliteAdsWatched)) (data as any).eliteAdsWatched = 0;
-      if (!Number.isFinite((data as any).dailyIndex)) {
-        // миграция со старой weekday-системы: пробуем угадать индекс по taskIds
-        const ids = (data as any).taskIds as string[] | undefined;
-        if (Array.isArray(ids) && ids.length > 0) {
-          // DAILY_POOL временно захардкожен для миграции — ищем совпадающий набор
-          const pools: string[][] = [
-            ["fall_streak","coins_add","rings_run"],
-            ["coins_exact","flips","attach"],
-            ["dist","boosts","coins_add"],
-            ["hooks","rings_run","fire"],
-            ["flips","magnet","coins_exact"],
-            ["dist","attach","coins_add"],
-            ["fall_streak","boosts","rings_add"],
-          ];
-          const idx = pools.findIndex((p) => p.length === ids.length && p.every((v,i) => v === ids[i]));
-          (data as any).dailyIndex = idx >= 0 ? idx : 0;
-        } else {
-          (data as any).dailyIndex = 0;
-        }
-      }
+      this.migrateDailyIndex(data);
       // migrate legacy hats: ensure owned contains equipped
       if (data.hat && !(data.hatsOwned as string[]).includes(data.hat)) {
         // keep equipped hat but not duplicate owned check handled elsewhere
@@ -167,23 +148,7 @@ export class Save {
         const isVeteranW = (data as any).runCount > 0 || data.bestM > 0 || (data.hat !== null && data.hat !== undefined);
         (data as any).wardrobeGiftSeen = isVeteranW ? true : false;
       }
-      // new hats DB 0.21.0: ensure default miner owned, migrate removed hats
-      // Теперь при первом заходе шляпа НЕ надета (null) — подарок в гардеробе, ноOwned остаётся
-      {
-        const validIds = new Set<string>(((CONFIG as any).hats.list as Array<{id:string}>).map((h) => h.id));
-        // filter owned to valid ids (remove legacy beret/viking/propeller/dragon etc)
-        const filtered = (data.hatsOwned as string[]).filter((id) => validIds.has(id));
-        // ensure default miner_hat owned (но не обязательно надета)
-        if (!filtered.includes("miner_hat")) filtered.push("miner_hat");
-        // if equipped hat no longer valid (legacy deleted) -> снять (null) чтобы игрок сам выбрал
-        if (data.hat && !validIds.has(data.hat)) {
-          data.hat = null;
-        }
-        // НЕ форсим miner_hat если hat === null — это нормальное состояние "без скина" для новичков
-        (data as any).hatsOwned = filtered;
-        // dedupe
-        (data as any).hatsOwned = [...new Set((data as any).hatsOwned as string[])];
-      }
+      this.migrateHats(data);
       return data;
     } catch (e) {
       if (e instanceof GameError) {
@@ -193,6 +158,39 @@ export class Save {
       }
       return cloneDefaults();
     }
+  }
+
+  /** Миграция индекса ежедневных заданий со старой weekday-системы. */
+  private migrateDailyIndex(data: SaveData): void {
+    if (Number.isFinite((data as any).dailyIndex)) return;
+    const ids = (data as any).taskIds as string[] | undefined;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      (data as any).dailyIndex = 0;
+      return;
+    }
+    // DAILY_POOL временно захардкожен для миграции — ищем совпадающий набор
+    const pools: string[][] = [
+      ["fall_streak", "coins_add", "rings_run"],
+      ["coins_exact", "flips", "attach"],
+      ["dist", "boosts", "coins_add"],
+      ["hooks", "rings_run", "fire"],
+      ["flips", "magnet", "coins_exact"],
+      ["dist", "attach", "coins_add"],
+      ["fall_streak", "boosts", "rings_add"],
+    ];
+    const idx = pools.findIndex((p) => p.length === ids.length && p.every((v, i) => v === ids[i]));
+    (data as any).dailyIndex = idx >= 0 ? idx : 0;
+  }
+
+  /** Миграция каталога шляп: фильтрация удалённых, гарантия miner_hat, снятие невалидной. */
+  private migrateHats(data: SaveData): void {
+    const validIds = new Set<string>(((CONFIG as any).hats.list as Array<{ id: string }>).map((h) => h.id));
+    const filtered = (data.hatsOwned as string[]).filter((id) => validIds.has(id));
+    if (!filtered.includes("miner_hat")) filtered.push("miner_hat");
+    if (data.hat && !validIds.has(data.hat)) {
+      data.hat = null;
+    }
+    (data as any).hatsOwned = [...new Set(filtered)];
   }
 
   private migrateLegacy(): SaveData {

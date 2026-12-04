@@ -475,7 +475,7 @@ export class PlayerBody {
 
     const preVx = this.vel.x;
     const preVy = this.vel.y;
-    let col = moveAndCollide(
+    const col = moveAndCollide(
       this as any,
       this.vel.x * dt,
       this.vel.y * dt,
