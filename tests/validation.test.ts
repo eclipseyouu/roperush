@@ -83,6 +83,9 @@ describe("assertEnum / assertUnique", () => {
   it("отклоняет недопустимое значение", () => {
     expect(() => assertEnum("epic", ["common", "rare"], "rarity")).toThrow(ValidationError);
   });
+  it("отклоняет не-строковое значение", () => {
+    expect(() => assertEnum(42, ["common", "rare"], "rarity")).toThrow(ValidationError);
+  });
   it("принимает уникальный массив", () => {
     expect(() => assertUnique([1, 2, 3], "arr")).not.toThrow();
   });

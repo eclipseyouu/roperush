@@ -45,4 +45,13 @@ describe("solveRopeConstraint", () => {
     solveRopeConstraint(p, ANCHOR, 100, 1, 3);
     expect(Math.hypot(p.vel.x, p.vel.y)).toBeLessThanOrEqual(821);
   });
+
+  it("использует повышенный потолок в окне буста", () => {
+    const p = makePlayer(200, 0, 0, 5000);
+    p.boosted = true;
+    solveRopeConstraint(p, ANCHOR, 100, 1, 3);
+    const speed = Math.hypot(p.vel.x, p.vel.y);
+    expect(speed).toBeGreaterThan(821);
+    expect(speed).toBeLessThanOrEqual(1051);
+  });
 });
