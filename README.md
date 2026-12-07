@@ -7,7 +7,7 @@
 - **Жанр:** arcade / physics / skill
 - **Платформа:** браузер (PC + mobile, landscape-first), целевая площадка — Яндекс Игры
 - **Движок:** без движка — TypeScript + Canvas 2D + Vite
-- **Статус:** v0.26.0 релиз, Этап 8 (Endless) — DONE, Шляпы/Кейсы/Гардероб — DONE (10 шляп), First-time UX 0.25.0 — DONE, Этап 6 Polish — DONE (0.22.0-0.26.0 шахта + gift-highlight ▼ НАДЕТЬ! + убран rockLayer + debug убран), Этап 7 Yandex — DONE (SDK `/sdk.js` + `Yandex.ts` `YaGames.init`/`LoadingAPI.ready`/`i18n.lang` + `Ads` `showRewardedVideo`/`FullscreenAdv` `suspend`/`_paused` + `player`/`leaderboard bestM`, чекер `0 FAIL 98%`)
+- **Статус:** v1.0.0 релиз, Этап 8 (Endless) — DONE, Шляпы/Кейсы/Гардероб — DONE (10 шляп), First-time UX 0.25.0 — DONE, Этап 6 Polish — DONE (0.22.0-0.26.0 шахта + gift-highlight ▼ НАДЕТЬ! + убран rockLayer + debug убран), Этап 7 Yandex — DONE (SDK `/sdk.js` + `Yandex.ts` `YaGames.init`/`LoadingAPI.ready`/`i18n.lang` + `Ads` `showRewardedVideo`/`FullscreenAdv` `suspend`/`_paused` + `player`/`leaderboard bestM`, чекер `0 FAIL 98%`)
 
 ## Запуск
 
