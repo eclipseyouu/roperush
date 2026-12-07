@@ -1113,6 +1113,10 @@ export class Game {
         this.requestRestart();
       } else if (this.tutorialPaused) {
         // пауза на первом забеге — кадр остановлен, игрок читает тутор
+        // UX: закрыть туториал можно клавишей Space или Escape, не только кнопкой
+        if (this.input.wasPressed("Space") || this.input.wasPressed("Escape")) {
+          this.resumeTutorialPause();
+        }
         this.accumulator = 0;
         this.physSteps = 0;
         this.timeScale = 0;
